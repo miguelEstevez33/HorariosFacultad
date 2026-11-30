@@ -6,6 +6,7 @@ function makeDomMock(ids) {
   const elements = {};
   for (const id of ids) {
     const listeners = {};
+    const classes = new Set();
     elements[id] = {
       id,
       innerHTML: "",
@@ -15,6 +16,17 @@ function makeDomMock(ids) {
       checked: false,
       disabled: false,
       style: { display: "none", width: "" },
+      classList: {
+        add: cls => classes.add(cls),
+        remove: cls => classes.delete(cls),
+        contains: cls => classes.has(cls),
+        toggle(cls, force) {
+          const shouldAdd = force !== undefined ? Boolean(force) : !classes.has(cls);
+          if (shouldAdd) classes.add(cls);
+          else classes.delete(cls);
+          return shouldAdd;
+        }
+      },
       addEventListener(ev, fn) {
         if (!listeners[ev]) listeners[ev] = [];
         listeners[ev].push(fn);
@@ -183,6 +195,75 @@ describe("HeaderStats — estadísticas y barras de progreso", () => {
     assert.equal(dom.elements["stat-cursando"].textContent, 2);
     assert.equal(dom.elements["btn-kill-materia"].disabled, false);
     assert.equal(dom.elements["btn-kill-materia-header"].style.display, "inline-flex");
+  });
+
+  it("activa estado completado y muestra medalla al alcanzar 100% en Analista e Ingeniería", () => {
+    const dom = makeDomMock([
+      "stat-aprobadas",
+      "stat-regulares",
+      "stat-cursando",
+      "stat-creditos",
+      "badge-habilitadas",
+      "btn-kill-materia-header",
+      "btn-kill-materia",
+      "prog-ing-pct",
+      "prog-ing-bar",
+      "prog-ing-detail",
+      "progress-card-ing",
+      "prog-ing-medal",
+      "prog-ana-pct",
+      "prog-ana-bar",
+      "prog-ana-detail",
+      "progress-card-ana",
+      "prog-ana-medal"
+    ]);
+    const { sandbox } = createBrowserSandbox({ document: dom.document });
+    sandbox.App = { renderAll: () => {} };
+    loadAppScript(sandbox, "app/src/data/materias.js");
+    loadAppScript(sandbox, "app/src/state/store.js");
+    loadAppScript(sandbox, "app/src/utils/correlativas.js");
+    loadAppScript(sandbox, "app/src/components/HeaderStats.js");
+
+    const { MATERIAS } = sandbox.App.data;
+    const { store } = sandbox.App;
+
+    // Sin materias: ninguna completada
+    sandbox.App.components.HeaderStats.render();
+    assert.equal(dom.elements["progress-card-ana"].classList.contains("is-completed"), false);
+    assert.equal(dom.elements["prog-ana-medal"].style.display, "none");
+    assert.equal(dom.elements["progress-card-ing"].classList.contains("is-completed"), false);
+    assert.equal(dom.elements["prog-ing-medal"].style.display, "none");
+
+    // Aprobar obligatorias de 1° a 3° + Seminario 99 + electivas de 3° nivel (>= 4 cr.)
+    for (const m of MATERIAS) {
+      if (!m.electiva && m.nivel <= 3) {
+        store.setEstadoMateria(m.id, "aprobado");
+      }
+    }
+    let cr3 = 0;
+    for (const m of MATERIAS) {
+      if (m.electiva && m.nivel === 3 && cr3 < 4) {
+        store.setEstadoMateria(m.id, "aprobado");
+        cr3 += m.creditos || m.carga;
+      }
+    }
+    sandbox.App.components.HeaderStats.render();
+
+    assert.equal(dom.elements["prog-ana-pct"].textContent, "100%");
+    assert.equal(dom.elements["progress-card-ana"].classList.contains("is-completed"), true);
+    assert.equal(dom.elements["prog-ana-medal"].style.display, "inline-flex");
+    assert.equal(dom.elements["progress-card-ing"].classList.contains("is-completed"), false);
+    assert.equal(dom.elements["prog-ing-medal"].style.display, "none");
+
+    // Aprobar todas las materias (36 obligatorias + >= 20 créditos electivas)
+    for (const m of MATERIAS) {
+      store.setEstadoMateria(m.id, "aprobado");
+    }
+    sandbox.App.components.HeaderStats.render();
+
+    assert.equal(dom.elements["prog-ing-pct"].textContent, "100%");
+    assert.equal(dom.elements["progress-card-ing"].classList.contains("is-completed"), true);
+    assert.equal(dom.elements["prog-ing-medal"].style.display, "inline-flex");
   });
 });
 

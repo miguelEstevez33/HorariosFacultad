@@ -65,6 +65,10 @@ body {
   }
 
   /* Pestañas adaptadas a ancho móvil */
+  .tabs-bar {
+    padding-top: 6px;
+  }
+
   .tabs-container {
     gap: 4px;
   }
@@ -73,7 +77,7 @@ body {
     flex: 1;
     min-width: 0;
     justify-content: center;
-    padding: 10px 6px;
+    padding: 9px 6px 10px;
     font-size: 12px;
     line-height: 1.25;
     text-align: center;

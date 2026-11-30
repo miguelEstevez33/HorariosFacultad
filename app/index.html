@@ -76,10 +76,19 @@
     <div class="container career-progress-wrapper">
       <div class="career-progress-grid">
         <!-- Progreso Ingeniería en Sistemas (36 obligatorias + 20 créditos electivas) -->
-        <div class="progress-card">
+        <div class="progress-card" id="progress-card-ing">
           <div class="progress-card-top">
             <div class="progress-title-group">
-              <span class="progress-degree-title">Ingeniería en Sistemas de Información</span>
+              <div class="progress-title-row">
+                <span class="progress-degree-title">Ingeniería en Sistemas de Información</span>
+                <span class="progress-medal-badge" id="prog-ing-medal" style="display: none;" title="¡Completaste el 100% de Ingeniería en Sistemas de Información!">
+                  <svg class="progress-medal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="6"></circle>
+                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+                  </svg>
+                  <span>Título alcanzado</span>
+                </span>
+              </div>
               <span class="progress-detail-text" id="prog-ing-detail">0/36 obligatorias • 0/20 créditos electivas</span>
             </div>
             <span class="progress-pct-badge" id="prog-ing-pct">0%</span>
@@ -90,10 +99,19 @@
         </div>
 
         <!-- Progreso Título Intermedio: Analista Universitario de Sistemas (1..23 + Seminario 99 + 4 créditos 3° nivel) -->
-        <div class="progress-card progress-card-analista">
+        <div class="progress-card progress-card-analista" id="progress-card-ana">
           <div class="progress-card-top">
             <div class="progress-title-group">
-              <span class="progress-degree-title">Título Intermedio: Analista Universitario</span>
+              <div class="progress-title-row">
+                <span class="progress-degree-title">Título Intermedio: Analista Universitario</span>
+                <span class="progress-medal-badge" id="prog-ana-medal" style="display: none;" title="¡Completaste el 100% del Título Intermedio de Analista Universitario!">
+                  <svg class="progress-medal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="6"></circle>
+                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+                  </svg>
+                  <span>Título alcanzado</span>
+                </span>
+              </div>
               <span class="progress-detail-text" id="prog-ana-detail">0/24 obligatorias (1° a 3° + Sem.) • 0/4 cr. 3° nivel</span>
             </div>
             <span class="progress-pct-badge pct-analista" id="prog-ana-pct">0%</span>

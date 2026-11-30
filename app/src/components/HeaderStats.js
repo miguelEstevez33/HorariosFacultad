@@ -3,22 +3,22 @@
   const App = (global.App = global.App || {});
   App.components = App.components || {};
 
-  function render() {
-    const { MATERIAS } = App.data;
-    const { getEstado, state } = App.store;
-    const { evaluarHabilitacion } = App.correlativas;
+  const DEGREE_REQUIREMENTS = {
+    ingenieria: { obligatorias: 36, creditos: 20 },
+    analista: { obligatorias: 24, creditos: 4 }
+  };
 
+  function computeStats(materias, getEstado, cursosSeleccionados, evaluarHabilitacion) {
     let aprobadas = 0;
     let regulares = 0;
     let cursando = 0;
     let creditos = 0;
     let creditosNivel3 = 0;
     let habilitadasCount = 0;
+    let obligatoriasIngAprobadas = 0; // 36 obligatorias de Ingeniería (1 a 36)
+    let obligatoriasAnaAprobadas = 0; // 24 obligatorias de Analista (1 a 23 + Seminario 99)
 
-    let obligatoriasIngAprobadas = 0; // De las 36 obligatorias de Ingeniería (1 a 36)
-    let obligatoriasAnaAprobadas = 0; // De las 24 obligatorias de Analista (1 a 23 + Seminario 99)
-
-    for (const m of MATERIAS) {
+    for (const m of materias) {
       const st = getEstado(m.id);
       if (st === "aprobado") {
         aprobadas++;
@@ -38,53 +38,109 @@
         }
       } else if (st === "regular") {
         regulares++;
-      } else if (st === "cursando" || state.cursosSeleccionados[m.id]) {
+      } else if (st === "cursando" || cursosSeleccionados[m.id]) {
         cursando++;
       }
 
-      const ev = evaluarHabilitacion(m);
-      if (ev.habilitadaParaCursar) {
+      if (evaluarHabilitacion(m).habilitadaParaCursar) {
         habilitadasCount++;
       }
     }
 
-    document.getElementById("stat-aprobadas").textContent = aprobadas;
-    document.getElementById("stat-regulares").textContent = regulares;
-    document.getElementById("stat-cursando").textContent = cursando;
-    document.getElementById("stat-creditos").textContent = `${creditos} / 20`;
-    document.getElementById("badge-habilitadas").textContent = habilitadasCount;
+    return {
+      aprobadas,
+      regulares,
+      cursando,
+      creditos,
+      creditosNivel3,
+      habilitadasCount,
+      obligatoriasIngAprobadas,
+      obligatoriasAnaAprobadas
+    };
+  }
+
+  function calculateDegreeProgress(obligatoriasAprobadas, creditosAprobados, req) {
+    const creditosCumplidos = Math.min(req.creditos, creditosAprobados);
+    const totalUnidades = req.obligatorias + req.creditos;
+    const unidadesActuales = obligatoriasAprobadas + creditosCumplidos;
+    const pct = Math.min(100, Math.round((unidadesActuales / totalUnidades) * 1000) / 10);
+    const isComplete = obligatoriasAprobadas >= req.obligatorias && creditosCumplidos >= req.creditos;
+
+    return { creditosCumplidos, pct, isComplete };
+  }
+
+  function updateProgressCard({ pctId, barId, detailId, cardId, medalId }, { pct, isComplete }, detailText) {
+    document.getElementById(pctId).textContent = `${pct}%`;
+    document.getElementById(barId).style.width = `${pct}%`;
+    document.getElementById(detailId).textContent = detailText;
+
+    const card = document.getElementById(cardId);
+    if (card && card.classList) {
+      card.classList.toggle("is-completed", isComplete);
+    }
+
+    const medal = document.getElementById(medalId);
+    if (medal) {
+      medal.style.display = isComplete ? "inline-flex" : "none";
+    }
+  }
+
+  function render() {
+    const { MATERIAS } = App.data;
+    const { getEstado, state } = App.store;
+    const { evaluarHabilitacion } = App.correlativas;
+
+    const stats = computeStats(MATERIAS, getEstado, state.cursosSeleccionados, evaluarHabilitacion);
+
+    document.getElementById("stat-aprobadas").textContent = stats.aprobadas;
+    document.getElementById("stat-regulares").textContent = stats.regulares;
+    document.getElementById("stat-cursando").textContent = stats.cursando;
+    document.getElementById("stat-creditos").textContent = `${stats.creditos} / ${DEGREE_REQUIREMENTS.ingenieria.creditos}`;
+    document.getElementById("badge-habilitadas").textContent = stats.habilitadasCount;
 
     const btnKillHeader = document.getElementById("btn-kill-materia-header");
     if (btnKillHeader) {
-      btnKillHeader.style.display = cursando >= 2 ? "inline-flex" : "none";
+      btnKillHeader.style.display = stats.cursando >= 2 ? "inline-flex" : "none";
     }
 
     const btnKillToolbar = document.getElementById("btn-kill-materia");
     if (btnKillToolbar) {
-      btnKillToolbar.disabled = cursando < 2;
+      btnKillToolbar.disabled = stats.cursando < 2;
     }
 
-    // Progreso Ingeniería en Sistemas: 36 obligatorias + 20 créditos de electivas
-    const creditosIngCumplidos = Math.min(20, creditos);
-    const totalUnidadesIng = 36 + 20;
-    const unidadesIngActuales = obligatoriasIngAprobadas + creditosIngCumplidos;
-    const pctIng = Math.min(100, Math.round((unidadesIngActuales / totalUnidadesIng) * 1000) / 10);
+    const ing = calculateDegreeProgress(
+      stats.obligatoriasIngAprobadas,
+      stats.creditos,
+      DEGREE_REQUIREMENTS.ingenieria
+    );
+    updateProgressCard(
+      {
+        pctId: "prog-ing-pct",
+        barId: "prog-ing-bar",
+        detailId: "prog-ing-detail",
+        cardId: "progress-card-ing",
+        medalId: "prog-ing-medal"
+      },
+      ing,
+      `${stats.obligatoriasIngAprobadas} / ${DEGREE_REQUIREMENTS.ingenieria.obligatorias} obligatorias • ${ing.creditosCumplidos} / ${DEGREE_REQUIREMENTS.ingenieria.creditos} créditos electivas`
+    );
 
-    document.getElementById("prog-ing-pct").textContent = `${pctIng}%`;
-    document.getElementById("prog-ing-bar").style.width = `${pctIng}%`;
-    document.getElementById("prog-ing-detail").textContent =
-      `${obligatoriasIngAprobadas} / 36 obligatorias • ${creditosIngCumplidos} / 20 créditos electivas`;
-
-    // Progreso Título Intermedio (Analista): 24 obligatorias (1..23 + Sem. 99) + 4 créditos 3° nivel
-    const creditosAnaCumplidos = Math.min(4, creditosNivel3);
-    const totalUnidadesAna = 24 + 4;
-    const unidadesAnaActuales = obligatoriasAnaAprobadas + creditosAnaCumplidos;
-    const pctAna = Math.min(100, Math.round((unidadesAnaActuales / totalUnidadesAna) * 1000) / 10);
-
-    document.getElementById("prog-ana-pct").textContent = `${pctAna}%`;
-    document.getElementById("prog-ana-bar").style.width = `${pctAna}%`;
-    document.getElementById("prog-ana-detail").textContent =
-      `${obligatoriasAnaAprobadas} / 24 obligatorias (1° a 3° + Sem.) • ${creditosAnaCumplidos} / 4 cr. 3° nivel`;
+    const ana = calculateDegreeProgress(
+      stats.obligatoriasAnaAprobadas,
+      stats.creditosNivel3,
+      DEGREE_REQUIREMENTS.analista
+    );
+    updateProgressCard(
+      {
+        pctId: "prog-ana-pct",
+        barId: "prog-ana-bar",
+        detailId: "prog-ana-detail",
+        cardId: "progress-card-ana",
+        medalId: "prog-ana-medal"
+      },
+      ana,
+      `${stats.obligatoriasAnaAprobadas} / ${DEGREE_REQUIREMENTS.analista.obligatorias} obligatorias (1° a 3° + Sem.) • ${ana.creditosCumplidos} / ${DEGREE_REQUIREMENTS.analista.creditos} cr. 3° nivel`
+    );
   }
 
   App.components.HeaderStats = {
