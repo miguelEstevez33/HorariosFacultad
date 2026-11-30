@@ -9,7 +9,7 @@ on:
 jobs:
   build-ios:
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -84,8 +84,19 @@ jobs:
           ruby -e 'require "xcodeproj"' || gem install xcodeproj --no-document
           ruby scripts/setup-ios-ui-tests.rb
           xcodebuild -list -workspace ios/App/App.xcworkspace
+      - name: Start isolated sync server
+        run: |
+          nohup node scripts/start-ios-sync-test.js > "$RUNNER_TEMP/horarios-sync.log" 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:3456/api/info >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3456/api/info
+          curl -fsS -X POST http://127.0.0.1:3456/api/sync \
+            -H 'Content-Type: application/json' \
+            -d '{"estadosAlumno":{"2":"aprobado"},"cursosSeleccionados":{},"cursosEditados":{},"ordenCursosSeleccionados":[],"source":"pc"}'
       - name: Run iOS UI tests
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           xcodebuild \
             -workspace ios/App/App.xcworkspace \
@@ -96,6 +107,23 @@ jobs:
             -resultBundlePath ios-ui-results.xcresult \
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO test
+      - name: Verify iOS sync round trip
+        run: |
+          curl -fsS http://127.0.0.1:3456/api/sync | node -e '
+            let raw = "";
+            process.stdin.on("data", chunk => raw += chunk);
+            process.stdin.on("end", () => {
+              const assert = require("node:assert/strict");
+              const data = JSON.parse(raw);
+              assert.equal(data.ok, true);
+              assert.equal(data.source, "mobile");
+              assert.equal(data.estadosAlumno["2"], "regular");
+              console.log("PASS: iOS downloaded PC data and uploaded the modified state");
+            });'
+      - name: Print sync server diagnostics
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/horarios-sync.log" ]; then cat "$RUNNER_TEMP/horarios-sync.log"; fi
       - name: Upload UI test results
         if: always()
         uses: actions/upload-artifact@v4

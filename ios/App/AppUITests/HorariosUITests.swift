@@ -163,4 +163,69 @@ final class HorariosUITests: XCTestCase {
         recordEvidence(app, "resultado-exportacion")
         XCTAssertTrue(found, "No se detectó una acción del menú de compartir. Revisar UI DIAGNOSTIC y captura; alertas: \(app.alerts.debugDescription)")
     }
+
+    // Se ejecuta al final de la suite; utiliza exclusivamente el servidor de CI.
+    func testZSyncRoundTrip() {
+        let app = XCUIApplication()
+        app.launch()
+        let sync = app.buttons.matching(NSPredicate(format: "label == %@", "Sincronizar")).firstMatch
+        tapVisible(sync, in: app)
+        let input = field(app, "192.168.1.X:3456")
+        XCTAssertTrue(input.waitForExistence(timeout: 20), "No aparece la dirección del servidor")
+        // El modal intenta conectarse automáticamente a la dirección anterior.
+        let connecting = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Conectando...")).firstMatch
+        if connecting.exists {
+            let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: connecting)
+            XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 40), .completed)
+        }
+        input.tap()
+        if let old = input.value as? String, old != input.placeholderValue {
+            input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        let address = "http://127.0.0.1:3456"
+        input.typeText(address)
+        XCTAssertEqual(input.value as? String, address)
+        let done = app.buttons.matching(NSPredicate(format: "label IN[c] %@", ["Done", "Listo"])).firstMatch
+        if done.exists && done.isHittable { done.tap() }
+        let connect = app.buttons.matching(NSPredicate(format: "label == %@", "Conectar")).firstMatch
+        tapVisible(connect, in: app)
+        let connected = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Conexión exitosa")).firstMatch
+        if !connected.waitForExistence(timeout: 40) {
+            recordEvidence(app, "sync-conexion")
+            XCTFail("No se pudo conectar al servidor de CI")
+            return
+        }
+        let pull = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Traer de la PC")).firstMatch
+        tapVisible(pull, in: app)
+        let pulled = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Sincronización completada")).firstMatch
+        if !pulled.waitForExistence(timeout: 40) {
+            recordEvidence(app, "sync-descarga")
+            XCTFail("No se descargaron los datos de prueba")
+            return
+        }
+        let close = app.buttons.matching(NSPredicate(format: "label == %@", "Cerrar")).firstMatch
+        tapVisible(close, in: app)
+        app.terminate()
+        app.launch()
+        openTab(app, "Alumno")
+        expectProgress(app, 1)
+        search(app, "Buscar materia", "Geometr")
+        expectSelected(app, "Aprobado - Materia 2")
+        tapVisible(toggleControl(app, "Regular - Materia 2"), in: app)
+        expectProgress(app, 0)
+        expectSelected(app, "Regular - Materia 2")
+        // Reiniciar la vista para volver al encabezado.
+        app.terminate()
+        app.launch()
+        tapVisible(sync, in: app)
+        let push = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Enviar del Celular")).firstMatch
+        tapVisible(push, in: app)
+        let pushed = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Datos enviados a la PC")).firstMatch
+        if !pushed.waitForExistence(timeout: 40) {
+            recordEvidence(app, "sync-envio")
+            XCTFail("No se confirmó el envío de datos")
+            return
+        }
+        recordEvidence(app, "sync-exitosa")
+    }
 }
