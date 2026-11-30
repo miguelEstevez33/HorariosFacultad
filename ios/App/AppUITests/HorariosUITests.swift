@@ -178,13 +178,34 @@ final class HorariosUITests: XCTestCase {
             let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: connecting)
             XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 40), .completed)
         }
-        input.tap()
-        if let old = input.value as? String, old != input.placeholderValue {
-            input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
-        }
         let address = "http://127.0.0.1:3456"
+        input.tap()
+        // El cursor puede quedar al principio: borrar hacia atrás no alcanza.
+        if let old = input.value as? String, !old.isEmpty, old != input.placeholderValue {
+            let selectAll = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label IN[c] %@", ["Select All", "Seleccionar todo"])
+            ).firstMatch
+            input.press(forDuration: 1.2)
+            if !selectAll.waitForExistence(timeout: 3) {
+                input.doubleTap()
+            }
+            if selectAll.waitForExistence(timeout: 3) && selectAll.isHittable {
+                selectAll.tap()
+                input.typeText(XCUIKeyboardKey.delete.rawValue)
+            } else {
+                // Alternativa: tocar el extremo derecho y borrar el texto.
+                input.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+                input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+            }
+        }
+        let remaining = input.value as? String ?? ""
+        if !remaining.isEmpty && remaining != input.placeholderValue {
+            recordEvidence(app, "sync-direccion-no-vacia")
+            XCTFail("No se pudo limpiar la dirección anterior: \(remaining)")
+            return
+        }
         input.typeText(address)
-        XCTAssertEqual(input.value as? String, address)
+        XCTAssertEqual(input.value as? String, address, "La dirección del servidor no coincide")
         let done = app.buttons.matching(NSPredicate(format: "label IN[c] %@", ["Done", "Listo"])).firstMatch
         if done.exists && done.isHittable { done.tap() }
         let connect = app.buttons.matching(NSPredicate(format: "label == %@", "Conectar")).firstMatch
