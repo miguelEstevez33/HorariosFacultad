@@ -86,7 +86,7 @@ jobs:
           xcodebuild -list -workspace ios/App/App.xcworkspace
       - name: Start isolated sync server
         run: |
-          nohup node scripts/start-ios-sync-test.js > "$RUNNER_TEMP/horarios-sync.log" 2>&1 &
+          nohup node scripts/start-ios-sync-server.js > "$RUNNER_TEMP/horarios-sync.log" 2>&1 &
           for i in {1..30}; do
             if curl -fsS http://127.0.0.1:3456/api/info >/dev/null; then break; fi
             sleep 1
