@@ -164,12 +164,29 @@ final class HorariosUITests: XCTestCase {
         XCTAssertTrue(found, "No se detectó una acción del menú de compartir. Revisar UI DIAGNOSTIC y captura; alertas: \(app.alerts.debugDescription)")
     }
 
+    // El botón está en el encabezado; no desplazarse primero hacia abajo.
+    private func openSyncModal(_ app: XCUIApplication) {
+        let sync = app.buttons.matching(NSPredicate(format: "label == %@", "Sincronizar")).firstMatch
+        XCTAssertTrue(sync.waitForExistence(timeout: 20), "No se encontró Sincronizar")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.30))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+        for _ in 0..<20 {
+            if sync.isHittable { break }
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        guard sync.isHittable else {
+            recordEvidence(app, "sync-encabezado-no-visible")
+            XCTFail("Sincronizar sigue fuera de pantalla: \(sync.debugDescription)")
+            return
+        }
+        sync.tap()
+    }
+
     // Se ejecuta al final de la suite; utiliza exclusivamente el servidor de CI.
     func testZSyncRoundTrip() {
         let app = XCUIApplication()
         app.launch()
-        let sync = app.buttons.matching(NSPredicate(format: "label == %@", "Sincronizar")).firstMatch
-        tapVisible(sync, in: app)
+        openSyncModal(app)
         let input = field(app, "192.168.1.X:3456")
         XCTAssertTrue(input.waitForExistence(timeout: 20), "No aparece la dirección del servidor")
         // El modal intenta conectarse automáticamente a la dirección anterior.
@@ -238,7 +255,7 @@ final class HorariosUITests: XCTestCase {
         // Reiniciar la vista para volver al encabezado.
         app.terminate()
         app.launch()
-        tapVisible(sync, in: app)
+        openSyncModal(app)
         let push = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Enviar del Celular")).firstMatch
         tapVisible(push, in: app)
         let pushed = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Datos enviados a la PC")).firstMatch
