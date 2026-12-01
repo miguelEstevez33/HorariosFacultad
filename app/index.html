@@ -496,10 +496,17 @@
 
   <!-- Punto de entrada -->
   <script>
-    if (window.Capacitor && typeof window.Capacitor.getPlatform === "function" &&
-        window.Capacitor.getPlatform() === "ios") {
-      document.documentElement.classList.add("platform-ios");
-    }
+    (function () {
+      var cap = window.Capacitor;
+      var native = cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform();
+      var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (cap && typeof cap.getPlatform === "function" && cap.getPlatform() === "ios") {
+        document.documentElement.classList.add("platform-ios");
+      } else if (!native && ios && /^https?:$/.test(location.protocol)) {
+        document.documentElement.classList.add("platform-ios-web");
+      }
+    })();
   </script>
   <script src="src/main.js"></script>
 

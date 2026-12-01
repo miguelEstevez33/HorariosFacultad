@@ -17,7 +17,11 @@
     "android:apk": "npm run cap:sync && cd android && gradlew.bat assembleDebug",
     "ios:sync": "npx cap sync ios",
     "ios:open": "npm run ios:sync && npx cap open ios",
-    "ios:run": "npx cap run ios"
+    "ios:run": "npx cap run ios",
+    "web:build": "node scripts/build-web.cjs",
+    "web:preview": "npm run web:build && node scripts/serve-web.cjs",
+    "web:serve": "node scripts/serve-web.cjs",
+    "web:test": "npm run web:build && playwright test"
   },
   "build": {
     "appId": "com.utnfrc.horarios.isi",
@@ -64,6 +68,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
+    "@playwright/test": "^1.65.2",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
   }

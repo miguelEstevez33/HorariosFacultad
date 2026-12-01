@@ -419,15 +419,18 @@ body {
 }
 
 @media (max-width: 768px) {
-  .platform-ios .tab-label-full {
+  .platform-ios .tab-label-full,
+  .platform-ios-web .tab-label-full {
     display: none;
   }
 
-  .platform-ios .tab-label-ios {
+  .platform-ios .tab-label-ios,
+  .platform-ios-web .tab-label-ios {
     display: inline;
   }
 
-  .platform-ios .tab-btn {
+  .platform-ios .tab-btn,
+  .platform-ios-web .tab-btn {
     min-height: 52px;
     padding: 8px 3px;
     gap: 4px;
@@ -439,18 +442,29 @@ body {
     justify-items: center;
   }
 
-  .platform-ios .tab-icon {
+  .platform-ios .tab-icon,
+  .platform-ios-web .tab-icon {
     width: 18px;
     height: 18px;
     grid-column: 1 / -1;
   }
 
-  .platform-ios .tab-btn:not(#tab-btn-cursado) .tab-label-ios {
+  .platform-ios .tab-btn:not(#tab-btn-cursado) .tab-label-ios,
+  .platform-ios-web .tab-btn:not(#tab-btn-cursado) .tab-label-ios {
     grid-column: 1 / -1;
   }
 
   /* El body ya incorpora el safe-area-inset-bottom. */
-  .platform-ios .main-content {
+  .platform-ios .main-content,
+  .platform-ios-web .main-content {
     padding-bottom: 32px;
   }
+}
+
+/* Safari móvil: evitar zoom automático al enfocar formularios. */
+@media (max-width: 768px) {
+  .platform-ios-web input:not([type="checkbox"]):not([type="radio"]),
+  .platform-ios-web select,
+  .platform-ios-web textarea { font-size: 16px; min-width: 0; max-width: 100%; }
+  .platform-ios-web .kill-modal-dialog { max-height: 92dvh; }
 }
